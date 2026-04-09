@@ -1,0 +1,78 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Cargo {
+  id                Int       @id @default(autoincrement())
+  nombre            String    @unique @db.VarChar(100)
+  descripcion       String?   @db.VarChar(500)
+  tareasPrincipales String?   @db.VarChar(1000) @map("tareas_principales")
+  tareasSecundarias String?   @db.VarChar(1000) @map("tareas_secundarias")
+  otros             String?   @db.VarChar(500)
+  usuarios          Usuario[]
+
+  @@map("cargos")
+}
+
+model Usuario {
+  id            Int      @id @default(autoincrement())
+  username      String   @unique @db.VarChar(50)
+  nombre        String   @db.VarChar(100)
+  apellido      String   @db.VarChar(100)
+  email         String   @unique
+  password      String
+  rol           String   @default("MEMBER")
+  estado        String   @default("ACTIVO")
+  fechaCreacion DateTime @default(now()) @map("fecha_creacion")
+  telefono      String?
+  fotoPerfil    String?  @map("foto_perfil")
+
+  cargoId    Int?
+  cargo      Cargo?     @relation(fields: [cargoId], references: [id])
+
+  proyectoId Int?
+  proyecto   Proyectos? @relation("MiembrosProyecto", fields: [proyectoId], references: [id])
+
+  proyectosACargo Proyectos[] @relation("PersonaACargo")
+  tareasACargo    Tarea[]     @relation("PersonaACargoTarea")
+
+  @@map("usuarios")
+}
+
+model Proyectos {
+  id          Int       @id @default(autoincrement())
+  nombre      String    @db.VarChar(150)
+  descripcion String?   @db.VarChar(500)
+  ubicacion   String?   @db.VarChar(200)
+  fechaInicio DateTime? @db.Date @map("fecha_inicio")
+  fechaFin    DateTime? @db.Date @map("fecha_fin")
+  estado      String    @default("INICIAL")
+
+  personaACargoId Int?
+  personaACargo   Usuario? @relation("PersonaACargo", fields: [personaACargoId], references: [id])
+
+  tareas   Tarea[]
+  miembros Usuario[] @relation("MiembrosProyecto")
+
+  @@map("proyectos")
+}
+
+model Tarea {
+  id                   Int     @id @default(autoincrement())
+  nombre               String
+  actividadesARealizar String? @map("actividades_a_realizar")
+
+  personaACargoId Int?
+  personaACargo   Usuario?  @relation("PersonaACargoTarea", fields: [personaACargoId], references: [id])
+
+  proyectoId Int
+  proyecto   Proyectos @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+
+  @@map("tareas")
+}

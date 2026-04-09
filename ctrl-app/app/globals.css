@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/* ─── VARIABLES DARK MODE (default) ──────────── */
+:root {
+  --color-bg:              #0b0f0b;
+  --color-surface:         #121812;
+  --color-surface-raised:  #192219;
+  --color-surface-hover:   rgba(40, 80, 40, 0.12);
+  --color-verde-oscuro:    #1c4a20;
+  --color-verde-medio:     #2d7035;
+  --color-verde-claro:     #52a857;
+  --color-verde-brillante: #6abe70;
+  --color-verde-sage:      #7aab80;
+  --color-rojo:            #c0392b;
+  --color-azul:            #2980b9;
+  --color-ambar:           #d68910;
+  --color-texto:           #dde8dd;
+  --color-texto-secundario:#7a9e7e;
+  --color-texto-muted:     #4a6e50;
+  --color-borde:           #1e3820;
+  --color-borde-claro:     #2a4a2e;
+  --color-sidebar-top:     #0f160f;
+  --color-sidebar-mid:     #0c1410;
+  --color-sidebar-bot:     #091209;
+  --shadow-sm:  0 1px 4px rgba(0,0,0,0.35);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.4);
+  --shadow-lg:  0 12px 32px rgba(0,0,0,0.5);
+  --shadow-green: 0 8px 24px rgba(46, 125, 50, 0.18);
+}
+
+/* ─── VARIABLES LIGHT MODE ────────────────────── */
+[data-theme="light"] {
+  --color-bg:              #f0f4ed;
+  --color-surface:         #ffffff;
+  --color-surface-raised:  #e8f0e4;
+  --color-surface-hover:   rgba(60, 110, 60, 0.07);
+  --color-verde-medio:     #3a8a42;
+  --color-verde-claro:     #2a7030;
+  --color-verde-brillante: #3a9040;
+  --color-verde-sage:      #5a8c60;
+  --color-texto:           #1a2e1c;
+  --color-texto-secundario:#4a6e4e;
+  --color-texto-muted:     #7a9e7e;
+  --color-borde:           #c8dcc8;
+  --color-borde-claro:     #daeada;
+  --shadow-sm:  0 1px 4px rgba(0,0,0,0.08);
+  --shadow-md:  0 4px 16px rgba(0,0,0,0.1);
+  --shadow-lg:  0 12px 32px rgba(0,0,0,0.15);
+  --shadow-green: 0 8px 24px rgba(46, 125, 50, 0.12);
+}
+
+/* ─── RESET ───────────────────────────────────── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 300;
+  background-color: var(--color-bg);
+  color: var(--color-texto);
+  line-height: 1.65;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
