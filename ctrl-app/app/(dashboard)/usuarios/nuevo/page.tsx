@@ -1,3 +1,5 @@
+import UsuarioForm from "../_components/UsuarioForm";
+
 export default function Page() {
-  return <div>{/* TODO */}</div>;
+  return <UsuarioForm />;
 }

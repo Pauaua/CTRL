@@ -1,25 +1,12 @@
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 generator client {
   provider = "prisma-client-js"
 }
 
-model Cargo {
-  id                Int       @id @default(autoincrement())
-  nombre            String    @unique @db.VarChar(100)
-  descripcion       String?   @db.VarChar(500)
-  tareasPrincipales String?   @db.VarChar(1000) @map("tareas_principales")
-  tareasSecundarias String?   @db.VarChar(1000) @map("tareas_secundarias")
-  otros             String?   @db.VarChar(500)
-  usuarios          Usuario[]
-
-  @@map("cargos")
-}
-
+// ─── Usuario ────────────────────────────────────────────────────────────────
 model Usuario {
   id            Int      @id @default(autoincrement())
   username      String   @unique @db.VarChar(50)
@@ -27,52 +14,129 @@ model Usuario {
   apellido      String   @db.VarChar(100)
   email         String   @unique
   password      String
-  rol           String   @default("MEMBER")
-  estado        String   @default("ACTIVO")
+  rol           String   @default("MEMBER") // ADMIN | MEMBER
+  estado        String   @default("ACTIVO") // ACTIVO | INACTIVO
   fechaCreacion DateTime @default(now()) @map("fecha_creacion")
   telefono      String?
   fotoPerfil    String?  @map("foto_perfil")
 
-  cargoId    Int?
-  cargo      Cargo?     @relation(fields: [cargoId], references: [id])
+  // Proyectos donde este usuario es responsable general
+  proyectosACargo Proyecto[] @relation("PersonaACargo")
 
-  proyectoId Int?
-  proyecto   Proyectos? @relation("MiembrosProyecto", fields: [proyectoId], references: [id])
+  // Membresías en proyectos (incluye el cargo asignado en cada uno)
+  membresias ProyectoMiembro[]
 
-  proyectosACargo Proyectos[] @relation("PersonaACargo")
-  tareasACargo    Tarea[]     @relation("PersonaACargoTarea")
+  // Tareas asignadas a este usuario
+  tareasAsignadas TareaAsignacion[]
 
   @@map("usuarios")
 }
 
-model Proyectos {
+// ─── Proyecto ────────────────────────────────────────────────────────────────
+model Proyecto {
   id          Int       @id @default(autoincrement())
   nombre      String    @db.VarChar(150)
   descripcion String?   @db.VarChar(500)
   ubicacion   String?   @db.VarChar(200)
   fechaInicio DateTime? @db.Date @map("fecha_inicio")
   fechaFin    DateTime? @db.Date @map("fecha_fin")
-  estado      String    @default("INICIAL")
+  estado      String    @default("INICIAL") // INICIAL | EN_PROGRESO | COMPLETADO | CANCELADO
 
+  // Usuario responsable general del proyecto
   personaACargoId Int?
   personaACargo   Usuario? @relation("PersonaACargo", fields: [personaACargoId], references: [id])
 
-  tareas   Tarea[]
-  miembros Usuario[] @relation("MiembrosProyecto")
+  // Cargos definidos dentro de este proyecto
+  cargos Cargo[]
+
+  // Miembros del proyecto (con sus cargos)
+  miembros ProyectoMiembro[]
+
+  // Tareas del proyecto
+  tareas Tarea[]
 
   @@map("proyectos")
 }
 
-model Tarea {
-  id                   Int     @id @default(autoincrement())
-  nombre               String
-  actividadesARealizar String? @map("actividades_a_realizar")
-
-  personaACargoId Int?
-  personaACargo   Usuario?  @relation("PersonaACargoTarea", fields: [personaACargoId], references: [id])
+// ─── Cargo ───────────────────────────────────────────────────────────────────
+// Un cargo es específico de un proyecto (ej: "Arquitecto" en Proyecto A
+// puede tener tareas distintas al "Arquitecto" en Proyecto B)
+model Cargo {
+  id          Int     @id @default(autoincrement())
+  nombre      String  @db.VarChar(100)
+  descripcion String? @db.VarChar(500)
+  otros       String? @db.VarChar(500)
 
   proyectoId Int
-  proyecto   Proyectos @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+  proyecto   Proyecto @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+
+  // Miembros del proyecto que tienen este cargo
+  miembros ProyectoMiembro[]
+
+  // Tareas asociadas a este cargo
+  tareas Tarea[]
+
+  @@unique([nombre, proyectoId]) // nombre único por proyecto
+  @@map("cargos")
+}
+
+// ─── ProyectoMiembro (tabla de unión Usuario ↔ Proyecto + Cargo) ─────────────
+// Registra que un usuario pertenece a un proyecto y con qué cargo
+model ProyectoMiembro {
+  id          Int      @id @default(autoincrement())
+  fechaUnion  DateTime @default(now()) @map("fecha_union")
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  proyectoId Int
+  proyecto   Proyecto @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+
+  // Cargo asignado al usuario dentro de este proyecto
+  cargoId Int?
+  cargo   Cargo? @relation(fields: [cargoId], references: [id])
+
+  @@unique([usuarioId, proyectoId]) // un usuario no puede estar dos veces en el mismo proyecto
+  @@map("proyecto_miembros")
+}
+
+// ─── Tarea ───────────────────────────────────────────────────────────────────
+// Una tarea pertenece a un proyecto y opcionalmente a un cargo.
+// Se puede asignar a múltiples usuarios del proyecto.
+model Tarea {
+  id                   Int       @id @default(autoincrement())
+  nombre               String    @db.VarChar(200)
+  descripcion          String?   @db.VarChar(1000)
+  actividadesARealizar String?   @map("actividades_a_realizar") @db.VarChar(2000)
+  estado               String    @default("PENDIENTE") // PENDIENTE | EN_PROGRESO | COMPLETADA | CANCELADA
+  prioridad            String    @default("MEDIA")     // BAJA | MEDIA | ALTA
+  fechaLimite          DateTime? @map("fecha_limite")
+  fechaCreacion        DateTime  @default(now()) @map("fecha_creacion")
+
+  proyectoId Int
+  proyecto   Proyecto @relation(fields: [proyectoId], references: [id], onDelete: Cascade)
+
+  // Cargo responsable de esta tarea (opcional)
+  cargoId Int?
+  cargo   Cargo? @relation(fields: [cargoId], references: [id])
+
+  // Usuarios asignados a esta tarea
+  asignaciones TareaAsignacion[]
 
   @@map("tareas")
+}
+
+// ─── TareaAsignacion (tabla de unión Tarea ↔ Usuario) ────────────────────────
+model TareaAsignacion {
+  id              Int      @id @default(autoincrement())
+  fechaAsignacion DateTime @default(now()) @map("fecha_asignacion")
+
+  tareaId Int
+  tarea   Tarea @relation(fields: [tareaId], references: [id], onDelete: Cascade)
+
+  usuarioId Int
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@unique([tareaId, usuarioId]) // un usuario no puede estar asignado dos veces a la misma tarea
+  @@map("tarea_asignaciones")
 }

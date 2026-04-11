@@ -23,7 +23,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             OR: [{ email: identifier }, { username: identifier }],
             estado: "ACTIVO",
           },
-          include: { cargo: true },
         });
 
         if (!user) return null;
